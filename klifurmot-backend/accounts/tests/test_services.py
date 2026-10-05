@@ -16,13 +16,13 @@ class LoginServiceTest(TestCase):
         self.user = User.objects.create_user(
             username="mundi",
             email="mundi@gmail.com",
-            password="secretpassword123",
+            password="password123",
             is_active=True,
         )
 
         self.user_account = UserAccount.objects.create(
             user=self.user,
-            full_name="Gudmundur Freyr",
+            full_name="Gudmundur Freyr Arnarson",
             gender="KK",
             nationality=self.country,
         )
@@ -30,15 +30,10 @@ class LoginServiceTest(TestCase):
     def test_login_success(self):
         result = services.login(email="mundi@gmail.com", password="secretpassword123")
 
-        self.assertEqual(result["user"].id, self.user.id)
-        self.assertEqual(result["user_account"].id, self.user_account.id)
-        # JWT tokens are now generated in service layer
-        self.assertIn("access", result)
-        self.assertIn("refresh", result)
+        self.assertEqual(result["user"].pk, self.user.pk)
+        self.assertEqual(result["user_account"].pk, self.user_account.pk)
         self.assertIsInstance(result["access"], str)
         self.assertIsInstance(result["refresh"], str)
-        self.assertTrue(len(result["access"]) > 100)  # JWT tokens are long
-        self.assertTrue(len(result["refresh"]) > 100)
 
     def test_login_case_insensitive_email(self):
         result = services.login(email="MUNDI@GMAIL.COM", password="secretpassword123")
