@@ -1,6 +1,6 @@
 from django.contrib import admin
-from .models import RoundResult, Climb, ClimberRoundScore
 
+from .models import Climb, ClimberRoundScore, RoundResult
 
 admin.site.register(RoundResult)
 admin.site.register(Climb)

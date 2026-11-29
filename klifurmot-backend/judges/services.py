@@ -1,15 +1,15 @@
 import logging
-from typing import Optional
-from django.db import transaction
+
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.utils import timezone
 
-from . import types
-
-from .models import JudgeLink
-from accounts.models import UserAccount, CompetitionRole
-from competitions.models import Competition
 from accounts.authorization import require_competition_admin
+from accounts.models import CompetitionRole, UserAccount
+from competitions.models import Competition
+
+from . import types
+from .models import JudgeLink
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ def validate_invitation(token: str) -> types.ValidateInvitationResult:
 
 
 def claim_invitation(
-    token: str, user: Optional[User] = None
+    token: str, user: User | None = None
 ) -> types.ClaimInvitationTrueResult | types.ClaimInvitationFalseResult:
     try:
         link = JudgeLink.objects.get(token=token)

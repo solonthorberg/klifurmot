@@ -1,9 +1,10 @@
-from rest_framework import serializers
+import re
+from datetime import date
+
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from datetime import date
-import re
+from rest_framework import serializers
 
 from . import models
 

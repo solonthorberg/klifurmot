@@ -1,15 +1,13 @@
-from typing import List, Optional
 
 from competitions.models import CompetitionRound
-
 from scoring.models import Climb, ClimberRoundScore, RoundResult
 
 from . import types
 
 
 def climb_list(
-    round_id: int, climber_id: Optional[int] = None
-) -> list[dict[str, List[types.Climb]]]:
+    round_id: int, climber_id: int | None = None
+) -> list[dict[str, list[types.Climb]]]:
     queryset = Climb.objects.select_related(
         "climber__user_account",
         "route",
@@ -111,7 +109,7 @@ def boulder_scores_list(round_id: int) -> list[types.BoulderScore]:
     return result
 
 
-def rank_climbers_in_round(round_obj) -> List[types.RankedClimberResult]:
+def rank_climbers_in_round(round_obj) -> list[types.RankedClimberResult]:
     """
     World Climbing boulder ranking (Annex C 7.1):
       1. total_score descending

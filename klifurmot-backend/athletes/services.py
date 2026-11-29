@@ -1,13 +1,13 @@
-from competitions.models import Competition, CompetitionCategory
-
-from . import types
 from typing import Any, cast
+
+from django.db import transaction
 
 from accounts.authorization import require_competition_admin
 from accounts.models import UserAccount
-from django.db import transaction
-
+from competitions.models import Competition, CompetitionCategory
 from scoring.models import Climb, ClimberRoundScore, RoundResult
+
+from . import types
 from .models import Climber, CompetitionRegistration
 from .utils import (
     calculate_age,
@@ -123,11 +123,14 @@ def link_climber(user, climber_id: int, user_account_id: int) -> None:
     if existing:
         raise ValueError("User account already has a climber linked")
 
-    if user_account.gender and climber.simple_gender:
-        if climber.simple_gender != user_account.gender:
-            raise ValueError(
-                f"Gender mismatch: climber is {climber.simple_gender} but user account is {user_account.gender}"
-            )
+    if (
+        user_account.gender
+        and climber.simple_gender
+        and climber.simple_gender != user_account.gender
+    ):
+        raise ValueError(
+            f"Gender mismatch: climber is {climber.simple_gender} but user account is {user_account.gender}"
+        )
 
     with transaction.atomic():
         cast(Any, climber).user_account = user_account

@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, TypedDict
+from typing import TypedDict
 
 
 class RouteInfo(TypedDict):
@@ -9,28 +9,28 @@ class RouteInfo(TypedDict):
 
 class RoundDataRoute(TypedDict):
     round_name: str
-    routes: List[RouteInfo]
+    routes: list[RouteInfo]
 
 
 class CompetitionRoute(TypedDict):
     category: str
-    rounds: List[RoundDataRoute]
+    rounds: list[RoundDataRoute]
 
 
 class AthleteInfo(TypedDict):
-    start_order: Optional[int]
-    full_name: Optional[str]
-    category_name: Optional[str]
+    start_order: int | None
+    full_name: str | None
+    category_name: str | None
 
 
 class RoundDataStartlist(TypedDict):
     round_name: str
-    athletes: List[AthleteInfo]
+    athletes: list[AthleteInfo]
 
 
 class CompetitionStartlist(TypedDict):
     category: str
-    rounds: List[RoundDataRoute]
+    rounds: list[RoundDataRoute]
 
 
 class RouteScore(TypedDict):
@@ -45,10 +45,10 @@ class RouteScore(TypedDict):
 class ClimberResult(TypedDict):
     rank: int
     full_name: str
-    tops: Optional[int]
-    attempts_top: Optional[int]
-    zones: Optional[int]
-    attempts_zone: Optional[int]
+    tops: int | None
+    attempts_top: int | None
+    zones: int | None
+    attempts_zone: int | None
     total_score: float
     routes: list[RouteScore]
 
@@ -60,18 +60,18 @@ class RoundResult(TypedDict):
 
 class CompetitionResult(TypedDict):
     category: str
-    rounds: List[RoundResult]
+    rounds: list[RoundResult]
 
 
 class CompetitionAthlete(TypedDict):
     id: int
-    full_name: Optional[str]
-    age: Optional[int]
+    full_name: str | None
+    age: int | None
     category_name: str
-    gender: Optional[str]
-    nationality: Optional[str]
+    gender: str | None
+    nationality: str | None
 
 
 class CompetitionAthletesResult(TypedDict):
     competition: str
-    categories: Dict[str, List[CompetitionAthlete]]
+    categories: dict[str, list[CompetitionAthlete]]

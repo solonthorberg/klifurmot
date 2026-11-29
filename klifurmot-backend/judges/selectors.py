@@ -1,4 +1,3 @@
-from typing import Dict, List
 
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -6,12 +5,13 @@ from django.utils import timezone
 from accounts.authorization import require_competition_admin
 from competitions.models import Competition
 from judges.models import JudgeLink
+
 from . import types
 
 
 def competition_invitations_get(
     competition_id: int, user: User
-) -> Dict[str, List[types.CompetitionInvitationsResult]]:
+) -> dict[str, list[types.CompetitionInvitationsResult]]:
     try:
         competition = Competition.objects.get(id=competition_id)
     except Competition.DoesNotExist:
@@ -69,7 +69,7 @@ def judge_link_validate(token: str, user: User) -> types.JudgeLinkValidateResult
 
 def competition_judge_links_get(
     competition_id: int, user: User
-) -> Dict[str, List[types.CompetitionJudgeLinkResult]]:
+) -> dict[str, list[types.CompetitionJudgeLinkResult]]:
     try:
         competition = Competition.objects.get(id=competition_id)
     except Competition.DoesNotExist:
@@ -107,7 +107,7 @@ def competition_judge_links_get(
     return {"links": links}
 
 
-def potential_judges_get() -> Dict[str, List[types.PotentialJudgesResult]]:
+def potential_judges_get() -> dict[str, list[types.PotentialJudgesResult]]:
     """Get list of users who can be assigned as judges for a competition"""
 
     users = (

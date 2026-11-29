@@ -1,4 +1,3 @@
-from typing import Optional
 
 from django.db.models import Q
 from django.utils.timezone import datetime
@@ -6,7 +5,6 @@ from django.utils.timezone import datetime
 from accounts.authorization import require_competition_admin
 from accounts.models import UserAccount
 from athletes.models import Climber, CompetitionRegistration
-
 from athletes.utils import (
     build_age_category_resolver,
     calculate_age,
@@ -20,7 +18,7 @@ from . import types
 
 
 def public_athlete_list(
-    search: Optional[str] = None,
+    search: str | None = None,
 ) -> list[UserAccount]:
     queryset = (
         Climber.objects.select_related("user_account__nationality")
@@ -196,7 +194,7 @@ def _calculate_wins(competition, climber) -> int:
     return 0
 
 
-def climber_list(search: Optional[str] = None) -> list[types.ClimberResult]:
+def climber_list(search: str | None = None) -> list[types.ClimberResult]:
     queryset = Climber.objects.select_related("user_account__nationality").filter(
         deleted=False
     )
@@ -304,7 +302,7 @@ def climber_get(climber_id: int) -> types.ClimberResult:
 
 def registration_list(
     user,
-    competition_id: Optional[int] = None,
+    competition_id: int | None = None,
 ) -> list[types.RegistrationResult]:
     require_competition_admin(user, competition_id)
 

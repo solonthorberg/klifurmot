@@ -1,0 +1,9 @@
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+# copy your `select = [...]` line from your global ruff config here
+ignore = ["RUF012"]
+
+[lint.per-file-ignores]
+"*/views.py" = ["BLE001"]
+"*/admin.py" = ["BLE001"]

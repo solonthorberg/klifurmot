@@ -1,4 +1,4 @@
-from typing import NamedTuple, Optional, TypedDict
+from typing import NamedTuple, TypedDict
 
 from scoring.models import ClimberRoundScore
 
@@ -6,23 +6,23 @@ from scoring.models import ClimberRoundScore
 class Climb(TypedDict):
     id: int
     climber_id: int
-    climber_name: Optional[str]
+    climber_name: str | None
     route_id: int
     route_number: int
-    attempts_top: Optional[int]
-    attempts_zone: Optional[int]
-    top_reached: Optional[bool]
-    zone_reached: Optional[bool]
+    attempts_top: int | None
+    attempts_zone: int | None
+    top_reached: bool | None
+    zone_reached: bool | None
 
 
 class StartlistEntry(TypedDict):
     id: int
     climber_id: int
-    user_account_id: Optional[int]
-    climber_name: Optional[str]
-    start_order: Optional[int]
-    gender: Optional[str]
-    rank: Optional[int]
+    user_account_id: int | None
+    climber_name: str | None
+    start_order: int | None
+    gender: str | None
+    rank: int | None
 
 
 class BoulderAttemptRecord(TypedDict):
@@ -35,11 +35,11 @@ class BoulderAttemptRecord(TypedDict):
 class BoulderScore(TypedDict):
     rank: int
     climber_id: int
-    climber_name: Optional[str]
-    tops: Optional[int]
-    zones: Optional[int]
-    attempts_tops: Optional[int]
-    attempts_zones: Optional[int]
+    climber_name: str | None
+    tops: int | None
+    zones: int | None
+    attempts_tops: int | None
+    attempts_zones: int | None
     total_score: float
 
 

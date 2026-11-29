@@ -1,5 +1,5 @@
-from rest_framework import serializers
 from django.utils import timezone
+from rest_framework import serializers
 
 from athletes.models import CompetitionRegistration
 
@@ -22,6 +22,13 @@ def validate_image(uploaded_file):
         raise serializers.ValidationError("Allowed file types: JPG, PNG, GIF, WebP")
 
     return True
+
+
+def validate_date_range(data):
+    start, end = data.get("start_date"), data.get("end_date")
+    if start and end and end <= start:
+        raise serializers.ValidationError("End date must be after start date")
+    return data
 
 
 class CreateCompetitionSerializer(serializers.ModelSerializer):
@@ -72,10 +79,7 @@ class CreateCompetitionSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, data):
-        if data.get("end_date") and data.get("start_date"):
-            if data["end_date"] <= data["start_date"]:
-                raise serializers.ValidationError("End date must be after start date")
-        return data
+        return validate_date_range(data)
 
 
 class UpdateCompetitionSerializer(serializers.Serializer):
@@ -96,9 +100,7 @@ class UpdateCompetitionSerializer(serializers.Serializer):
         return value
 
     def validate(self, data):
-        if data.get("end_date") and data.get("start_date"):
-            if data["end_date"] <= data["start_date"]:
-                raise serializers.ValidationError("End date must be after start date")
+        validate_date_range(data)
 
         if data.get("remove_image") and data.get("image"):
             raise serializers.ValidationError(
@@ -189,9 +191,7 @@ class CreateRoundSerializer(serializers.Serializer):
     is_self_scoring = serializers.BooleanField(default=False)
 
     def validate(self, data):
-        if data.get("end_date") and data.get("start_date"):
-            if data["end_date"] <= data["start_date"]:
-                raise serializers.ValidationError("End date must be after start date")
+        validate_date_range(data)
         return data
 
 
@@ -207,9 +207,7 @@ class UpdateRoundSerializer(serializers.Serializer):
     is_self_scoring = serializers.BooleanField(required=False)
 
     def validate(self, data):
-        if data.get("end_date") and data.get("start_date"):
-            if data["end_date"] <= data["start_date"]:
-                raise serializers.ValidationError("End date must be after start date")
+        validate_date_range(data)
         return data
 
 

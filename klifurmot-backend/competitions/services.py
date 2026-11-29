@@ -1,22 +1,16 @@
 import logging
 import textwrap
 from datetime import datetime
-from typing import Any, Optional, cast
+from typing import Any, cast
 
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
 from django.db.models.functions import Round
 
 from accounts.authorization import require_competition_admin
 from accounts.models import CompetitionRole
 from athletes.models import CompetitionRegistration
-from core.email import send_email_via_resend
-from core.images import compress_image
-from django.contrib.auth.models import User
-from django.core.files.uploadedfile import UploadedFile
-from django.db import transaction
-from judges.models import JudgeLink
-from klifurmot import settings
-from scoring.models import Climb, ClimberRoundScore, RoundResult
-
 from competitions.models import (
     CategoryGroup,
     Competition,
@@ -25,6 +19,11 @@ from competitions.models import (
     RoundGroup,
     Route,
 )
+from core.email import send_email_via_resend
+from core.images import compress_image
+from judges.models import JudgeLink
+from klifurmot import settings
+from scoring.models import Climb, ClimberRoundScore, RoundResult
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +35,7 @@ def create_competition(
     end_date: datetime,
     location: str,
     created_by: User,
-    image: Optional[UploadedFile] = None,
+    image: UploadedFile | None = None,
     visible: bool = True,
     discipline: str = "boulder",
     allow_self_registration: bool = False,
@@ -67,7 +66,7 @@ def create_competition(
             return competition
 
     except Exception as e:
-        logger.error(f"Failed to create competition: {str(e)}")
+        logger.error(f"Failed to create competition: {e!s}")
         raise
 
 
@@ -89,7 +88,7 @@ def update_competition(
             if remove_image:
                 if competition.image:
                     competition.image.delete(save=False)
-                setattr(competition, "image", None)
+                competition.image = None
             elif image is not None:
                 competition.image = compress_image(image, max_size=(1200, 1200))  # pyright: ignore[reportAttributeAccessIssue]
 
@@ -538,7 +537,7 @@ def update_route(
         if image == "":
             if route.image:
                 route.image.delete(save=False)
-            setattr(route, "image", None)
+            route.image = None
         else:
             if route.image:
                 route.image.delete(save=False)
@@ -561,7 +560,7 @@ def update_route(
 
 
 def _send_judge_link_email(
-    email: str, name: Optional[str], competition_title: str, token
+    email: str, name: str | None, competition_title: str, token
 ) -> None:
     invitation_url = f"{settings.FRONTEND_BASE_URL}/judge/{token}"
     send_email_via_resend(
