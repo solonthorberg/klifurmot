@@ -4,7 +4,7 @@ import secrets
 import textwrap
 import time
 from datetime import date, timedelta
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -18,11 +18,10 @@ from google.oauth2 import id_token
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import selectors
-from . import types
-from core.email import send_email_via_resend
+from core.email import EmailSendError, send_email_via_resend
 from core.images import compress_image
 
+from . import selectors, types
 from .models import Country, UserAccount
 
 logger = logging.getLogger(__name__)
@@ -39,13 +38,13 @@ def get_profile(user: User) -> types.UserProfileResult:
 
 def update_profile(
     user: User,
-    username: Optional[str] = None,
-    full_name: Optional[str] = None,
-    gender: Optional[str] = None,
-    date_of_birth: Optional[date] = None,
-    nationality: Optional[str] = None,
-    height_cm: Optional[int] = None,
-    wingspan_cm: Optional[int] = None,
+    username: str | None = None,
+    full_name: str | None = None,
+    gender: str | None = None,
+    date_of_birth: date | None = None,
+    nationality: str | None = None,
+    height_cm: int | None = None,
+    wingspan_cm: int | None = None,
     profile_picture=None,
 ) -> types.UserProfileResult:
 
@@ -86,7 +85,7 @@ def update_profile(
             if profile_picture == "":
                 if user_account.profile_picture:
                     user_account.profile_picture.delete(save=False)
-                setattr(user_account, "profile_picture", None)
+                user_account.profile_picture = None  # pyright: ignore[reportAttributeAccessIssue]
             else:
                 if user_account.profile_picture:
                     user_account.profile_picture.delete(save=False)
@@ -153,8 +152,8 @@ def register(
     gender: str,
     date_of_birth,
     nationality: str,
-    height_cm: Optional[int] = None,
-    wingspan_cm: Optional[int] = None,
+    height_cm: int | None = None,
+    wingspan_cm: int | None = None,
 ) -> types.AuthResult:
     if User.objects.filter(email__iexact=email).exists():
         raise IntegrityError("User already exists")
@@ -230,11 +229,11 @@ def google_login(google_token: str) -> types.AuthResult:
             }
 
     except ValueError as e:
-        logger.error(f"Google login failed: {str(e)}")
+        logger.error(f"Google login failed: {e!s}")
         raise
 
     except Exception as e:
-        logger.error(f"Google login failed: {str(e)}")
+        logger.error(f"Google login failed: {e!s}")
         raise
 
 
@@ -248,12 +247,8 @@ def logout(request, refresh_token_str) -> str:
         return "Successfully logged out"
 
     except TokenError as e:
-        logger.warning(f"Logout failed with TokenError: {str(e)}")
-        raise ValueError(f"Invalid or expired refresh token: {str(e)}")
-
-    except Exception as e:
-        logger.error(f"Unexpected error during logout: {str(e)}")
-        raise ValueError(f"Logout failed: {str(e)}")
+        logger.warning(f"Logout failed with TokenError: {e!s}")
+        raise ValueError(f"Invalid or expired refresh token: {e!s}")
 
 
 def refresh_token(refresh_token_str) -> types.TokenPair:
@@ -274,7 +269,7 @@ def refresh_token(refresh_token_str) -> types.TokenPair:
             "refresh": str(new_token),
         }
     except TokenError as e:
-        raise ValueError(f"Invalid or expired refresh token: {str(e)}")
+        raise ValueError(f"Invalid or expired refresh token: {e!s}")
 
 
 def request_password_reset(email: str) -> str:
@@ -334,13 +329,11 @@ def request_password_reset(email: str) -> str:
 
         logger.info(f"Password reset requested for {email}")
 
-    except User.DoesNotExist:
+    except (User.DoesNotExist, UserAccount.DoesNotExist):
         logger.info(f"Password reset requested for non-existent email {email}")
-        pass
 
-    except Exception as e:
-        logger.error(f"Error in password reset request: {str(e)}")
-        pass
+    except EmailSendError as e:
+        logger.error(f"Failed to send password reset email to {email}: {e!s}")
 
     return message
 
@@ -378,39 +371,40 @@ def reset_password(token: str, new_password: str) -> str:
         user_account.reset_attempts = 0
         user_account.save()
 
+        # The password is already changed at this point, so the steps below are
+        # best-effort: a failure is logged but must not report the reset as failed.
         try:
             logout_all_sessions(user)
-        except Exception as e:
-            logger.error(
-                f"Failed to logout all sessions during password reset: {str(e)}"
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"Failed to logout all sessions during password reset: {e!s}")
+
+        try:
+            send_email_via_resend(
+                to=user.email,
+                subject="Lykilorði hefur verið breytt",
+                body=textwrap.dedent(f"""
+                    Lykilorði hefur verið breytt.
+
+                    Ef þetta varst ekki þú hafðu samband strax.
+
+                    Tími: {timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC")}
+
+                    Kveðja,
+                    klifurmot.is
+                """).strip(),
             )
-
-        send_email_via_resend(
-            to=user.email,
-            subject="Lykilorði hefur verið breytt",
-            body=textwrap.dedent(f"""
-                Lykilorði hefur verið breytt.
-                
-                Ef þetta varst ekki þú hafðu samband strax.
-                
-                Tími: {timezone.now().strftime("%Y-%m-%d %H:%M:%S UTC")}
-
-                Kveðja,
-                klifurmot.is
-            """).strip(),
-        )
+        except EmailSendError as e:
+            logger.error(
+                f"Failed to send password-changed email to {user.email}: {e!s}"
+            )
 
         logger.info(f"Password reset completed for user {user.username} ({user.email})")
 
         return "Password reset successful. Please login with your new password."
 
     except UserAccount.DoesNotExist:
-        logger.warning(f"Invalid password reset token attempted")
+        logger.warning("Invalid password reset token attempted")
         raise ValueError("Invalid or expired reset token")
-
-    except Exception as e:
-        logger.error(f"Error during password reset: {str(e)}")
-        raise ValueError("Password reset failed")
 
 
 def logout_all_sessions(user: User) -> None:

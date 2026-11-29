@@ -1,15 +1,15 @@
-from typing import Dict, Optional, cast, Any
+from typing import Any, cast
+
 from rest_framework import status
-from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from accounts import permissions
 from athletes.models import CompetitionRegistration
 from athletes.types import RegistrationResult
-from . import services
-from . import selectors
-from . import serializers
 from core import utils
+
+from . import selectors, serializers, services
 
 
 @api_view(["GET"])
@@ -84,11 +84,11 @@ def athletes(request):
 
         serializer = serializers.CreateClimberSerializer(data=request.data)
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
             result = services.create_climber(
                 user=request.user,
                 **validated_data,
@@ -141,11 +141,11 @@ def athlete_detail(request, climber_id):
         serializer = serializers.UpdateClimberSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.update_climber(
                 climber_id=climber_id,
@@ -264,11 +264,11 @@ def registrations(request):
         serializer = serializers.CreateRegistrationSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.create_registration(
                 user=request.user,
@@ -344,7 +344,7 @@ def registration_detail(request, registration_id):
 
 
 def list_registrations(
-    competition_id: Optional[int] = None,
+    competition_id: int | None = None,
 ) -> list[RegistrationResult]:
     queryset = CompetitionRegistration.objects.select_related(
         "climber__user_account",
@@ -387,11 +387,11 @@ def self_registration(request):
     serializer = serializers.SelfRegistrationSerializer(data=request.data)
 
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
-        validated_data = cast(Dict[str, Any], serializer.validated_data)
+        validated_data = cast(dict[str, Any], serializer.validated_data)
 
         result = services.create_self_registation(user=request.user, **validated_data)
 

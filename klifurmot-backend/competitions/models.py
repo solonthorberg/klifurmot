@@ -78,9 +78,7 @@ class CategoryGroup(models.Model):
         athlete_age = competition_year - birth_year
         if self.min_age is not None and athlete_age < self.min_age:
             return False
-        if self.max_age is not None and athlete_age > self.max_age:
-            return False
-        return True
+        return self.max_age is None or athlete_age <= self.max_age
 
 
 class CompetitionCategory(AuditedSoftDeleteModel):

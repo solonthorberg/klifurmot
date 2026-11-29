@@ -2,7 +2,7 @@ from django.conf import settings
 from django.db import models
 
 from athletes.models import Climber
-from competitions.models import Route, CompetitionRound
+from competitions.models import CompetitionRound, Route
 from core.models import AuditedSoftDeleteModel
 
 

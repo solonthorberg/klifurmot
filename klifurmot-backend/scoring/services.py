@@ -1,5 +1,8 @@
 from typing import Any
 
+from django.db import transaction
+from django.utils import timezone
+
 from accounts.authorization import (
     require_climber_scoring,
     require_competition_admin,
@@ -7,12 +10,8 @@ from accounts.authorization import (
 )
 from athletes.models import Climber
 from competitions.models import CompetitionRound, Route
-from django.db import transaction
-from django.utils import timezone
 
-
-from . import types
-from . import selectors
+from . import selectors, types
 from .models import Climb, RoundResult
 from .utils import BroadcastScoreUpdate, UpdateRoundScoreForRoute
 
@@ -125,8 +124,7 @@ def _build_boulder_attempt_record(
     if top_reached and attempts_zone < 1:
         attempts_zone = 1
 
-    if attempts_zone > attempts_top:
-        attempts_top = attempts_zone
+    attempts_top = max(attempts_top, attempts_zone)
 
     if not zone_reached:
         attempts_zone = attempts_top

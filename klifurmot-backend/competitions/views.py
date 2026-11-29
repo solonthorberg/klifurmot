@@ -1,9 +1,7 @@
 import logging
 from collections import defaultdict
-from typing import Any, Dict, cast
+from typing import Any, cast
 
-from accounts import permissions
-from core import utils
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import (
@@ -11,6 +9,9 @@ from rest_framework.permissions import (
     IsAuthenticated,
     IsAuthenticatedOrReadOnly,
 )
+
+from accounts import permissions
+from core import utils
 
 from . import models, selectors, serializers, services
 
@@ -56,11 +57,11 @@ def competitions(request):
         serializer = serializers.CreateCompetitionSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.create_competition(
                 created_by=request.user,
@@ -119,11 +120,11 @@ def competition_detail(request, competition_id):
         serializer = serializers.UpdateCompetitionSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.update_competition(
                 competition_id=competition_id,
@@ -327,11 +328,11 @@ def create_round(request, competition_id, category_id):
     serializer = serializers.CreateRoundSerializer(data=request.data)
 
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
-        validated_data = cast(Dict[str, Any], serializer.validated_data)
+        validated_data = cast(dict[str, Any], serializer.validated_data)
 
         result = services.create_round(
             competition_id=competition_id,
@@ -388,11 +389,11 @@ def round_detail(request, round_id):
     if request.method == "PATCH":
         serializer = serializers.UpdateRoundSerializer(data=request.data)
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
             result = services.update_round(
                 round_id=round_id,
                 user=request.user,
@@ -457,11 +458,11 @@ def round_status(request, round_id):
     serializer = serializers.UpdateRoundStatusSerializer(data=request.data)
 
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
-        validated_data = cast(Dict[str, Any], serializer.validated_data)
+        validated_data = cast(dict[str, Any], serializer.validated_data)
 
         result = services.update_round_status(
             round_id=round_id,
@@ -522,11 +523,11 @@ def categories(request, competition_id):
         serializer = serializers.CreateCompetitionCategorySerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.create_category(
                 competition_id=competition_id,
@@ -576,11 +577,11 @@ def category_detail(request, category_id):
         serializer = serializers.UpdateCompetitionCategorySerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
             result = services.update_category(
                 category_id=category_id,
                 user=request.user,
@@ -673,11 +674,11 @@ def route_detail(request, route_id):
         serializer = serializers.UpdateRouteSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
             image = validated_data.pop("image", None)
 
             result = services.update_route(

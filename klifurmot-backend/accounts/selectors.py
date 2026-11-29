@@ -1,4 +1,3 @@
-from typing import Optional
 
 from django.contrib.auth.models import User
 
@@ -46,7 +45,7 @@ def user_profile_get(user: User) -> types.UserProfileResult:
 
 
 def competition_role_list(
-    *, user: User, competition_id: Optional[int] = None, role: Optional[str] = None
+    *, user: User, competition_id: int | None = None, role: str | None = None
 ) -> list[CompetitionRole]:
     qs = CompetitionRole.objects.select_related("competition", "user__user")
 

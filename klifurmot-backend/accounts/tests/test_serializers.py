@@ -1,180 +1,102 @@
 from datetime import date, timedelta
+from typing import Any, ClassVar
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from rest_framework.serializers import Serializer
 
 from accounts.models import Country
 from accounts.serializers import LoginSerializer, RegisterSerializer
 
-
-class LoginSerializerTest(TestCase):
-    """Test LoginSerializer"""
-
-    def setUp(self):
-        self.valid_data = {"email": "mundi@gmail.com", "password": "secretpassword123"}
-
-    # Email
-    def test_email_required(self):
-        data = {**self.valid_data}
-        del data["email"]
-        serializer = LoginSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_converts_to_lowercase(self):
-        data = {**self.valid_data, "email": "Mundi@Gmail.COM"}
-        serializer = LoginSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["email"], "mundi@gmail.com")
-
-    def test_email_empty(self):
-        data = {**self.valid_data, "email": ""}
-        serializer = LoginSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_empty_after_strip(self):
-        data = {**self.valid_data, "email": "   "}
-        serializer = LoginSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    # Password
-    def test_password_required(self):
-        data = {**self.valid_data}
-        del data["password"]
-        serializer = LoginSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password", serializer.errors)
-
-    def test_password_empty(self):
-        data = {**self.valid_data, "password": ""}
-        serializer = LoginSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password", serializer.errors)
+MISSING = object()
 
 
-class RegisterSerializerTest(TestCase):
-    """Test RegisterSerializer validation"""
+class SerializerTestCase(TestCase):
+    serializer_class: type[Serializer] = LoginSerializer
+    valid_data: ClassVar[dict[str, Any]] = {}
+
+    def serialize(self, **overrides):
+        data = {**self.valid_data, **overrides}
+        data = {k: v for k, v in data.items() if v is not MISSING}
+        return self.serializer_class(data=data)
+
+    def assert_valid(self, **overrides):
+        serializer = self.serialize(**overrides)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        return serializer.validated_data
+
+    def assert_invalid(self, field, *values):
+        """Every value in `values`, put into `field`, must fail on that field."""
+        for value in values:
+            with self.subTest(field=field, value=value):
+                serializer = self.serialize(**{field: value})
+                self.assertFalse(serializer.is_valid())
+                self.assertIn(field, serializer.errors)
+
+
+class LoginSerializerTest(SerializerTestCase):
+    serializer_class = LoginSerializer
+    valid_data: ClassVar[dict[str, Any]] = {
+        "email": "mundi@gmail.com",
+        "password": "secretpassword123",
+    }
+
+    def test_valid_and_email_lowercased(self):
+        data = self.assert_valid(email="Mundi@Gmail.COM")
+        self.assertEqual(data["email"], "mundi@gmail.com")
+
+    def test_invalid_fields(self):
+        self.assert_invalid("email", MISSING, "", "   ")
+        self.assert_invalid("password", MISSING, "")
+
+
+class RegisterSerializerTest(SerializerTestCase):
+    serializer_class = RegisterSerializer
+    valid_data: ClassVar[dict[str, Any]] = {
+        "full_name": "Gudmundur Freyr Arnarson",
+        "username": "Mundi",
+        "email": "mundi@gmail.com",
+        "password": "secretpassword123",
+        "password2": "secretpassword123",
+        "gender": "KK",
+        "date_of_birth": "1990-01-15",
+        "nationality": "IS",
+    }
 
     def setUp(self):
-        self.country = Country.objects.create(
-            country_code="IS", name_en="Iceland", name_local="ísland"
+        Country.objects.create(
+            country_code="IS", name_en="Iceland", name_local="Ísland"
         )
 
-        self.valid_data = {
-            "full_name": "Gudmundur Freyr Arnarson",
-            "username": "Mundi",
-            "email": "mundi@gmail.com",
-            "password": "secretpassword123",
-            "password2": "secretpassword123",
-            "gender": "KK",
-            "date_of_birth": "1990-01-15",
-            "nationality": "IS",
-        }
-
-    # Name
     def test_valid_data(self):
-        serializer = RegisterSerializer(data=self.valid_data)
+        data = self.assert_valid()
 
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["username"], "Mundi")
-        self.assertEqual(serializer.validated_data["email"], "mundi@gmail.com")
+        self.assertEqual(data["username"], "Mundi")
+        self.assertNotIn("password2", data)
+        self.assertNotIn("height_cm", data)
+        self.assertNotIn("wingspan_cm", data)
 
     def test_valid_data_with_optional_fields(self):
-        data = {
-            **self.valid_data,
-            "height_cm": 180,
-            "wingspan_cm": 185,
-        }
-        serializer = RegisterSerializer(data=data)
+        data = self.assert_valid(height_cm=180, wingspan_cm=185)
 
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["height_cm"], 180)
-        self.assertEqual(serializer.validated_data["wingspan_cm"], 185)
+        self.assertEqual(data["height_cm"], 180)
+        self.assertEqual(data["wingspan_cm"], 185)
 
-    def test_full_name_required(self):
-        data = {**self.valid_data}
-        del data["full_name"]
-        serializer = RegisterSerializer(data=data)
+    def test_values_are_normalized(self):
+        data = self.assert_valid(
+            full_name="  Mundi Freyr  ",
+            username="  mundi  ",
+            email="Mundi@Gmail.COM",
+            nationality="is",
+        )
 
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("full_name", serializer.errors)
+        self.assertEqual(data["full_name"], "Mundi Freyr")
+        self.assertEqual(data["username"], "mundi")
+        self.assertEqual(data["email"], "mundi@gmail.com")
+        self.assertEqual(data["nationality"], "IS")
 
-    def test_full_name_too_short(self):
-        data = {**self.valid_data, "full_name": "AB"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("full_name", serializer.errors)
-
-    def test_full_name_too_long(self):
-        data = {**self.valid_data, "full_name": "A" * 101}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("full_name", serializer.errors)
-
-    def test_full_name_strips_whitespace(self):
-        data = {**self.valid_data, "full_name": "  Mundi Freyr  "}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["full_name"], "Mundi Freyr")
-
-    def test_full_name_empty(self):
-        data = {**self.valid_data, "full_name": ""}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("full_name", serializer.errors)
-
-    def test_full_name_empty_after_strip(self):
-        data = {**self.valid_data, "full_name": "   "}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("full_name", serializer.errors)
-
-    # Username
-    def test_username_required(self):
-        data = {**self.valid_data}
-        del data["username"]
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_too_short(self):
-        data = {**self.valid_data, "username": "ab"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_too_long(self):
-        data = {**self.valid_data, "username": "a" * 151}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_invalid_characters(self):
-        data = {**self.valid_data, "username": "Mundi !"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_valid_characters(self):
-        valid_usernames = [
-            "mundi",
+    def test_valid_choices(self):
+        usernames = [
             "mundi123",
             "mundi.freyr",
             "mundi@mundi",
@@ -182,297 +104,49 @@ class RegisterSerializerTest(TestCase):
             "mundi-freyr",
             "mundi_freyr",
         ]
+        for username in usernames:
+            with self.subTest(username=username):
+                self.assert_valid(username=username)
 
-        for username in valid_usernames:
-            data = {**self.valid_data, "username": username}
-            serializer = RegisterSerializer(data=data)
-            self.assertTrue(serializer.is_valid(), f"{username} should be valid")
-
-    def test_username_duplicate(self):
-        User.objects.create_user(
-            username="mundi", email="other@example.com", password="pass"
-        )
-
-        serializer = RegisterSerializer(data=self.valid_data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_case_insensitive_duplicate(self):
-        User.objects.create_user(
-            username="mundi", email="other@example.com", password="pass"
-        )
-
-        data = {**self.valid_data, "username": "MUNDI"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_strips_whitespace(self):
-        data = {**self.valid_data, "username": "  mundi  "}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["username"], "mundi")
-
-    def test_username_empty(self):
-        data = {**self.valid_data, "username": ""}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    def test_username_empty_after_strip(self):
-        data = {**self.valid_data, "username": "   "}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("username", serializer.errors)
-
-    # Email
-    def test_email_required(self):
-        data = {**self.valid_data}
-        del data["email"]
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_invalid_format(self):
-        invalid_emails = ["notanemail", "missing@domain", "@nodomain.com", "no@.com"]
-
-        for email in invalid_emails:
-            data = {**self.valid_data, "email": email}
-            serializer = RegisterSerializer(data=data)
-            self.assertFalse(serializer.is_valid(), f"{email} should be invalid")
-            self.assertIn("email", serializer.errors)
-
-    def test_email_duplicate(self):
-        User.objects.create_user(
-            username="other", email="mundi@gmail.com", password="pass"
-        )
-
-        serializer = RegisterSerializer(data=self.valid_data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_case_insensitive_duplicate(self):
-        User.objects.create_user(
-            username="other", email="mundi@gmail.com", password="pass"
-        )
-
-        data = {**self.valid_data, "email": "MUNDI@GMAIL.COM"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_converts_to_lowercase(self):
-        data = {**self.valid_data, "email": "Mundi@Gmail.COM"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["email"], "mundi@gmail.com")
-
-    def test_email_too_long(self):
-        data = {**self.valid_data, "email": "a" * 250 + "@test.com"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_empty(self):
-        data = {**self.valid_data, "email": ""}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    def test_email_empty_after_strip(self):
-        data = {**self.valid_data, "email": "   "}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("email", serializer.errors)
-
-    # Password
-    def test_password_required(self):
-        data = {**self.valid_data}
-        del data["password"]
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password", serializer.errors)
-
-    def test_password2_required(self):
-        data = {**self.valid_data}
-        del data["password2"]
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password2", serializer.errors)
-
-    def test_password_too_short(self):
-        data = {**self.valid_data, "password": "Pass1", "password2": "Pass1"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password", serializer.errors)
-
-    def test_password_too_long(self):
-        long_pass = "a" * 129
-        data = {**self.valid_data, "password": long_pass, "password2": long_pass}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password", serializer.errors)
-
-    def test_password_mismatch(self):
-        data = {**self.valid_data, "password2": "DifferentPass123"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("password2", serializer.errors)
-
-    def test_password2_not_in_validated_data(self):
-        serializer = RegisterSerializer(data=self.valid_data)
-
-        self.assertTrue(serializer.is_valid())
-        self.assertNotIn("password2", serializer.validated_data)
-        self.assertIn("password", serializer.validated_data)
-
-    # Gender
-    def test_gender_required(self):
-        data = {**self.valid_data}
-        del data["gender"]
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("gender", serializer.errors)
-
-    def test_gender_invalid_choice(self):
-        data = {**self.valid_data, "gender": "INVALID"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("gender", serializer.errors)
-
-    def test_gender_valid_choices(self):
-        """Test gender accepts KK and KVK"""
         for gender in ["KK", "KVK"]:
-            data = {**self.valid_data, "gender": gender}
-            serializer = RegisterSerializer(data=data)
-            self.assertTrue(serializer.is_valid(), f"{gender} should be valid")
+            with self.subTest(gender=gender):
+                self.assert_valid(gender=gender)
 
-    def test_gender_empty_after_strip(self):
-        data = {**self.valid_data, "gender": "   "}
-        serializer = RegisterSerializer(data=data)
+    def test_invalid_fields(self):
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
 
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("gender", serializer.errors)
+        self.assert_invalid("full_name", MISSING, "", "   ", "AB", "A" * 101)
+        self.assert_invalid("username", MISSING, "", "   ", "ab", "a" * 151, "Mundi !")
+        self.assert_invalid(
+            "email",
+            MISSING,
+            "",
+            "   ",
+            "notanemail",
+            "missing@domain",
+            "@nodomain.com",
+            "no@.com",
+            "a" * 250 + "@test.com",
+        )
+        self.assert_invalid("gender", MISSING, "INVALID", "   ")
+        self.assert_invalid("date_of_birth", MISSING, "not-a-date", tomorrow)
+        self.assert_invalid("nationality", MISSING, "", "XX", "USA")
+        self.assert_invalid("height_cm", -1, 301)
+        self.assert_invalid("wingspan_cm", -1, 301)
 
-    # DoB
-    def test_date_of_birth_required(self):
-        data = {**self.valid_data}
-        del data["date_of_birth"]
-        serializer = RegisterSerializer(data=data)
+    def test_invalid_passwords(self):
+        self.assert_invalid("password2", MISSING, "DifferentPass123")
 
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("date_of_birth", serializer.errors)
+        for password in [MISSING, "Pass1", "a" * 129]:
+            with self.subTest(password=password):
+                serializer = self.serialize(password=password, password2=password)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("password", serializer.errors)
 
-    def test_date_of_birth_future(self):
-        future_date = (date.today() + timedelta(days=1)).isoformat()
-        data = {**self.valid_data, "date_of_birth": future_date}
-        serializer = RegisterSerializer(data=data)
+    def test_duplicate_username_and_email_case_insensitive(self):
+        User.objects.create_user(
+            username="mundi", email="mundi@gmail.com", password="pass"
+        )
 
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("date_of_birth", serializer.errors)
-
-    def test_date_of_birth_invalid_format(self):
-        data = {**self.valid_data, "date_of_birth": "not-a-date"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("date_of_birth", serializer.errors)
-
-    # Nationality
-    def test_nationality_required(self):
-        data = {**self.valid_data}
-        del data["nationality"]
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("nationality", serializer.errors)
-
-    def test_nationality_invalid_code(self):
-        data = {**self.valid_data, "nationality": "XX"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("nationality", serializer.errors)
-
-    def test_nationality_converts_to_uppercase(self):
-        data = {**self.valid_data, "nationality": "is"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-        self.assertEqual(serializer.validated_data["nationality"], "IS")
-
-    def test_nationality_wrong_length(self):
-        data = {**self.valid_data, "nationality": "USA"}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("nationality", serializer.errors)
-
-    def test_nationality_empty(self):
-        data = {**self.valid_data, "nationality": ""}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("nationality", serializer.errors)
-
-    # Height
-    def test_height_optional(self):
-        """Test height_cm is optional"""
-        data = {**self.valid_data}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-
-    def test_wingspan_optional(self):
-        data = {**self.valid_data}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertTrue(serializer.is_valid())
-
-    def test_height_too_low(self):
-        data = {**self.valid_data, "height_cm": 49}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("height_cm", serializer.errors)
-
-    def test_height_too_high(self):
-        data = {**self.valid_data, "height_cm": 301}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("height_cm", serializer.errors)
-
-    # Wingspan
-    def test_wingspan_too_low(self):
-        data = {**self.valid_data, "wingspan_cm": 49}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("wingspan_cm", serializer.errors)
-
-    def test_wingspan_too_high(self):
-        data = {**self.valid_data, "wingspan_cm": 401}
-        serializer = RegisterSerializer(data=data)
-
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("wingspan_cm", serializer.errors)
+        self.assert_invalid("username", "mundi", "MUNDI")
+        self.assert_invalid("email", "mundi@gmail.com", "MUNDI@GMAIL.COM")

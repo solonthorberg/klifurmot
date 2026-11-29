@@ -1,4 +1,6 @@
-from typing import Any, Dict, cast
+import logging
+from typing import Any, cast
+
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import (
@@ -6,12 +8,10 @@ from rest_framework.permissions import (
     IsAuthenticated,
     IsAuthenticatedOrReadOnly,
 )
-from core import utils
-import logging
 
-from . import services
-from . import selectors
-from . import serializers
+from core import utils
+
+from . import selectors, serializers, services
 
 logger = logging.getLogger(__name__)
 
@@ -61,11 +61,11 @@ def climbs(request):
         serializer = serializers.CreateClimbSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.record_climb_attempt(
                 user=request.user,
@@ -125,11 +125,11 @@ def climb_detail(request, climb_id):
     if request.method == "PATCH":
         serializer = serializers.UpdateClimbSerializer(data=request.data)
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
             result = services.update_climb(
                 climb_id=climb_id,
                 user=request.user,
@@ -218,11 +218,11 @@ def startlist(request):
         serializer = serializers.CreateStartlistSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
             result = services.add_to_startlist(
                 user=request.user,
@@ -269,11 +269,11 @@ def startlist_detail(request, result_id):
     if request.method == "PATCH":
         serializer = serializers.UpdateStartlistSerializer(data=request.data)
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         try:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
             result = services.update_startlist(
                 result_id=result_id,
                 user=request.user,
@@ -338,11 +338,11 @@ def startlist_detail(request, result_id):
 def startlist_reorder(request):
     serializer = serializers.BulkUpdateStartlistOrderSerializer(data=request.data)
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
-        validated_data = cast(Dict[str, Any], serializer.validated_data)
+        validated_data = cast(dict[str, Any], serializer.validated_data)
         result = services.bulk_update_startlist_order(
             round_id=validated_data["round_id"],
             entries=validated_data["entries"],

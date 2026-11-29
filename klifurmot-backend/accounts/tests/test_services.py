@@ -9,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts import services
 from accounts.models import Country, UserAccount
+from core.email import EmailSendError
 
 PASSWORD = "secretpassword123"
 GOOGLE_DATA = {
@@ -226,6 +227,16 @@ class PasswordResetServiceTest(TestCase):
         self.assertTrue(self.user.check_password("NewPassword123!"))
         with self.assertRaisesMessage(ValueError, "Invalid"):
             services.reset_password(token=token, new_password="AnotherPassword123!")
+
+    def test_reset_password_succeeds_when_confirmation_email_fails(self):
+        token = self.request_token()
+        self.mock_send.side_effect = EmailSendError("Resend is down")
+
+        message = services.reset_password(token=token, new_password="NewPassword123!")
+
+        self.assertIn("successful", message)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("NewPassword123!"))
 
     def test_reset_password_expired_token(self):
         token = self.request_token()

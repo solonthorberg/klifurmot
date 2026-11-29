@@ -1,20 +1,17 @@
 import logging
-from rest_framework.exceptions import ValidationError
-from django.db import IntegrityError
-from rest_framework import viewsets, status
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from typing import Dict, Any, Optional, cast
-from django.conf import settings
+from typing import Any, cast
+
 import requests as http_requests
+from django.conf import settings
+from django.db import IntegrityError
+from rest_framework import status, viewsets
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from . import permissions
 from core import utils
-from . import services
-from . import selectors
-from . import serializers
-from . import models
 
+from . import models, permissions, selectors, serializers, services
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +34,7 @@ def verify_recaptcha(token: str) -> bool:
         return response.json().get("success", False)
 
     except Exception as e:
-        logger.error(f"reCAPTCHA verification failed: {str(e)}")
+        logger.error(f"reCAPTCHA verification failed: {e!s}")
         return False
 
 
@@ -60,7 +57,7 @@ class CountryViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
         except Exception as e:
-            logger.error(f"Error retrieving countries: {str(e)}")
+            logger.error(f"Error retrieving countries: {e!s}")
             return utils.error_response(
                 code="Server_error",
                 message="Failed to retrieve countries",
@@ -97,7 +94,7 @@ class CompetitionRoleViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
         except Exception as e:
-            logger.error(f"Error retrieving roles: {str(e)}")
+            logger.error(f"Error retrieving roles: {e!s}")
             return utils.error_response(
                 code="Server_error",
                 message="Failed to retrieve roles",
@@ -138,7 +135,7 @@ class CompetitionRoleViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
         except Exception as e:
-            logger.error(f"Error retrieving role: {str(e)}")
+            logger.error(f"Error retrieving role: {e!s}")
             return utils.error_response(
                 code="Server_error",
                 message="Failed to retrieve role",
@@ -156,7 +153,7 @@ def user_accounts(request):
             message="User accounts retrieved successfully",
         )
     except Exception as e:
-        logger.error(f"Unexpected error listing user accounts: {str(e)}")
+        logger.error(f"Unexpected error listing user accounts: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to retrieve user accounts",
@@ -188,7 +185,7 @@ def me(request):
             )
 
         except Exception as e:
-            logger.error(f"Unexpected error retrieving profile: {str(e)}")
+            logger.error(f"Unexpected error retrieving profile: {e!s}")
             return utils.error_response(
                 code="Server_error",
                 message="Failed to retrieve profile",
@@ -199,7 +196,7 @@ def me(request):
         serializer = serializers.UpdateProfileSerializer(data=request.data)
 
         if not serializer.is_valid():
-            errors_dict = cast(Dict[str, Any], serializer.errors)
+            errors_dict = cast(dict[str, Any], serializer.errors)
             return utils.validation_error_response(serializer_errors=errors_dict)
 
         profile_picture = None
@@ -257,7 +254,7 @@ def me(request):
             )
 
         except Exception as e:
-            logger.error(f"Unexpected error updating profile: {str(e)}")
+            logger.error(f"Unexpected error updating profile: {e!s}")
             return utils.error_response(
                 code="Server_error",
                 message="Failed to update profile",
@@ -276,16 +273,16 @@ def me(request):
 def login(request):
     serializer = serializers.LoginSerializer(data=request.data)
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
     try:
         if (
             not hasattr(serializer, "validated_data")
             or serializer.validated_data is None
         ):
-            validated_data: Dict[str, Any] = {}
+            validated_data: dict[str, Any] = {}
         else:
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
         email = ""
         password = ""
@@ -345,7 +342,7 @@ def login(request):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error during login: {str(e)}")
+        logger.error(f"Unexpected error during login: {e!s}")
         return utils.error_response(
             code="Login_failed",
             message="Login failed due to server error",
@@ -361,11 +358,11 @@ def google_login(request):
     serializer = serializers.GoogleLoginSerializer(data=request.data)
 
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
-        token: Optional[str] = None
+        token: str | None = None
 
         if (
             hasattr(serializer, "validated_data")
@@ -417,7 +414,7 @@ def google_login(request):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error during Google login: {str(e)}")
+        logger.error(f"Unexpected error during Google login: {e!s}")
         return utils.error_response(
             code="Login_failed",
             message="Google login failed",
@@ -432,16 +429,16 @@ def register(request):
     serializer = serializers.RegisterSerializer(data=request.data)
 
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
-        validated_data: Dict[str, Any] = {}
+        validated_data: dict[str, Any] = {}
         if (
             hasattr(serializer, "validated_data")
             and serializer.validated_data is not None
         ):
-            validated_data = cast(Dict[str, Any], serializer.validated_data)
+            validated_data = cast(dict[str, Any], serializer.validated_data)
 
         required_fields = [
             "username",
@@ -530,7 +527,7 @@ def register(request):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error during registration: {str(e)}")
+        logger.error(f"Unexpected error during registration: {e!s}")
         return utils.error_response(
             code="Registration_failed",
             message="Registration failed due to server error",
@@ -565,7 +562,7 @@ def logout(request):
             status_code=status.HTTP_400_BAD_REQUEST,
         )
     except Exception as e:
-        logger.error(f"Unexpected error during logout: {str(e)}")
+        logger.error(f"Unexpected error during logout: {e!s}")
         return utils.error_response(
             code="Logout_failed",
             message="Logout failed",
@@ -607,7 +604,7 @@ def refresh_token(request):
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
     except Exception as e:
-        logger.error(f"Unexpected error during token refresh: {str(e)}")
+        logger.error(f"Unexpected error during token refresh: {e!s}")
         return utils.error_response(
             code="Refresh_failed",
             message="Token refresh failed",
@@ -647,7 +644,7 @@ def request_password_reset(request):
         )
 
     except Exception as e:
-        logger.error(f"Error in password reset request view: {str(e)}")
+        logger.error(f"Error in password reset request view: {e!s}")
 
     return utils.success_response(
         data=None,
@@ -699,7 +696,7 @@ def reset_password(request):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error in password reset: {str(e)}")
+        logger.error(f"Unexpected error in password reset: {e!s}")
         return utils.error_response(
             code="Reset_failed",
             message="Password reset failed",

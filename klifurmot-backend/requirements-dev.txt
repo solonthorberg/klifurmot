@@ -12,6 +12,8 @@ djangorestframework-types==0.9.0
     # via -r requirements-dev.in
 markupsafe==3.0.4
     # via werkzeug
+ruff==0.17.6
+    # via -r requirements-dev.in
 types-psycopg2==2.9.21.20261122
     # via
     #   -r requirements-dev.in

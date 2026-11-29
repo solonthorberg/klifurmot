@@ -1,16 +1,15 @@
-from django.contrib import admin
-from django.contrib import messages
+from django.contrib import admin, messages
 
-from .models import (
-    Competition,
-    CategoryGroup,
-    CompetitionCategory,
-    RoundGroup,
-    CompetitionRound,
-    Route,
-)
 from scoring import services as scoring_services
 
+from .models import (
+    CategoryGroup,
+    Competition,
+    CompetitionCategory,
+    CompetitionRound,
+    RoundGroup,
+    Route,
+)
 
 admin.site.register(Competition)
 admin.site.register(CategoryGroup)
@@ -34,12 +33,12 @@ def advance_top_climbers(_modeladmin, request, queryset):
         except (PermissionError, ValueError) as e:
             messages.error(
                 request,
-                f"Failed to advance climbers from round {round_obj}: {str(e)}",
+                f"Failed to advance climbers from round {round_obj}: {e!s}",
             )
         except Exception as e:
             messages.error(
                 request,
-                f"Unexpected error advancing climbers from round {round_obj}: {str(e)}",
+                f"Unexpected error advancing climbers from round {round_obj}: {e!s}",
             )
 
 

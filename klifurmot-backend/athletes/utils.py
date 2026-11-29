@@ -1,10 +1,11 @@
+from collections.abc import Callable
+
 from django.utils import timezone
-from typing import Callable, Optional
 
 from competitions import models
 
 
-def calculate_age(date_of_birth) -> Optional[int]:
+def calculate_age(date_of_birth) -> int | None:
     if not date_of_birth:
         return None
     today = timezone.now().date()
@@ -16,14 +17,14 @@ def calculate_age(date_of_birth) -> Optional[int]:
     return age
 
 
-def calculate_age_for_category(date_of_birth) -> Optional[int]:
+def calculate_age_for_category(date_of_birth) -> int | None:
     """Year-based age for category assignment, ignores birthday"""
     if not date_of_birth:
         return None
     return timezone.now().year - date_of_birth.year
 
 
-def build_age_category_resolver() -> Callable[[Optional[int]], Optional[str]]:
+def build_age_category_resolver() -> Callable[[int | None], str | None]:
     """One DB hit, returns a closure that resolves age → category name.
 
     Use this when resolving categories for many athletes (lists, startlists).
@@ -37,7 +38,7 @@ def build_age_category_resolver() -> Callable[[Optional[int]], Optional[str]]:
         )
     )
 
-    def resolve(age: Optional[int]) -> Optional[str]:
+    def resolve(age: int | None) -> str | None:
         if age is None:
             return None
         for cg in category_groups:
@@ -50,5 +51,5 @@ def build_age_category_resolver() -> Callable[[Optional[int]], Optional[str]]:
     return resolve
 
 
-def get_age_based_category(age: Optional[int]) -> Optional[str]:
+def get_age_based_category(age: int | None) -> str | None:
     return build_age_category_resolver()(age)

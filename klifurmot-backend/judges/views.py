@@ -1,18 +1,17 @@
 import logging
+from typing import Any, cast
+
+from django.contrib.auth.models import User
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django.contrib.auth.models import User
-from typing import Dict, cast, Any
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from core import utils
 from accounts import permissions
 from competitions.models import Competition
-from .models import JudgeLink
+from core import utils
 
-from . import services
-from . import selectors
-from . import serializers
+from . import selectors, serializers, services
+from .models import JudgeLink
 
 logger = logging.getLogger(__name__)
 
@@ -26,14 +25,14 @@ def send_invitation(request, competition_id):
 
     serializer = serializers.SendInvitationSerializer(data=request.data)
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
         result = services.send_judge_invitation(
             competition_id=competition_id,
             user=request.user,
-            **cast(Dict[str, Any], serializer.validated_data),
+            **cast(dict[str, Any], serializer.validated_data),
         )
 
         message_map = {
@@ -69,7 +68,7 @@ def send_invitation(request, competition_id):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error sending invitation: {str(e)}")
+        logger.error(f"Unexpected error sending invitation: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to send invitation",
@@ -105,7 +104,7 @@ def validate_invitation(request, token):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error validating invitation: {str(e)}")
+        logger.error(f"Unexpected error validating invitation: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to validate invitation",
@@ -157,7 +156,7 @@ def claim_invitation(request, token):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error claiming invitation: {str(e)}")
+        logger.error(f"Unexpected error claiming invitation: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to claim invitation",
@@ -192,7 +191,7 @@ def get_competition_invitations(request, competition_id):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error retrieving invitations: {str(e)}")
+        logger.error(f"Unexpected error retrieving invitations: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to retrieve invitations",
@@ -207,14 +206,14 @@ def create_judge_link(request, competition_id):
 
     serializer = serializers.CreateJudgeLinkSerializer(data=request.data)
     if not serializer.is_valid():
-        errors_dict = cast(Dict[str, Any], serializer.errors)
+        errors_dict = cast(dict[str, Any], serializer.errors)
         return utils.validation_error_response(serializer_errors=errors_dict)
 
     try:
         result = services.create_judge_link(
             competition_id=competition_id,
             user=request.user,
-            **cast(Dict[str, Any], serializer.validated_data),
+            **cast(dict[str, Any], serializer.validated_data),
         )
 
         return utils.success_response(
@@ -254,7 +253,7 @@ def create_judge_link(request, competition_id):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error creating judge link: {str(e)}")
+        logger.error(f"Unexpected error creating judge link: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to create judge link",
@@ -293,7 +292,7 @@ def validate_judge_link(request, token):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error validating judge link: {str(e)}")
+        logger.error(f"Unexpected error validating judge link: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to validate judge link",
@@ -328,7 +327,7 @@ def get_competition_judge_links(request, competition_id):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error retrieving judge links: {str(e)}")
+        logger.error(f"Unexpected error retrieving judge links: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to retrieve judge links",
@@ -360,7 +359,7 @@ def manage_judge_link(request, link_id):
         )
 
     except Exception as e:
-        logger.error(f"Unexpected error deleting judge link: {str(e)}")
+        logger.error(f"Unexpected error deleting judge link: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to delete judge link",
@@ -416,7 +415,7 @@ def get_potential_judges(request):
             message="Potential judges retrieved successfully",
         )
     except Exception as e:
-        logger.error(f"Unexpected error getting potential judges: {str(e)}")
+        logger.error(f"Unexpected error getting potential judges: {e!s}")
         return utils.error_response(
             code="Server_error",
             message="Failed to retrieve potential judges",

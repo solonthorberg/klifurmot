@@ -1,4 +1,4 @@
-from typing import Literal, Optional, TypedDict, Union
+from typing import Literal, TypedDict
 
 from rest_framework.fields import DateField
 
@@ -7,10 +7,10 @@ class PublicClimber(TypedDict):
     id: int
     user_account_id: int
     full_name: str
-    age: Optional[int]
-    gender: Optional[str]
-    category: Optional[str]
-    nationality: Optional[str]
+    age: int | None
+    gender: str | None
+    category: str | None
+    nationality: str | None
 
 
 class ClimberScoreResult(TypedDict):
@@ -24,13 +24,13 @@ class CompetitionResult(TypedDict):
     title: str
     category: str
     start_date: DateField
-    results: Optional[ClimberScoreResult]
+    results: ClimberScoreResult | None
 
 
 class PublicAthleteDetailResult(PublicClimber):
-    height_cm: Optional[int]
-    wingspan_cm: Optional[int]
-    profile_picture: Optional[str]
+    height_cm: int | None
+    wingspan_cm: int | None
+    profile_picture: str | None
     competitions_count: int
     wins_count: int
     competition_results: list[CompetitionResult]
@@ -56,13 +56,13 @@ class LinkedClimberResult(TypedDict):
     nationality: str | None
 
 
-ClimberResult = Union[SimpleClimberResult, LinkedClimberResult]
+ClimberResult = SimpleClimberResult | LinkedClimberResult
 
 
 class RegistrationResult(TypedDict):
     id: int
     climber_id: int
-    climber_name: Optional[str]
+    climber_name: str | None
     competition_id: int
     competition_title: str
     category: str

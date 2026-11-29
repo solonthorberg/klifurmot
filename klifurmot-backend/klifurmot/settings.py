@@ -5,8 +5,7 @@ from pathlib import Path
 import dj_database_url
 import sentry_sdk
 from decouple import config
-from django.core.exceptions import ImproperlyConfigured
-from django.core.exceptions import DisallowedHost
+from django.core.exceptions import DisallowedHost, ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 

@@ -1,6 +1,6 @@
-from typing import Any, Dict, Optional, cast
+from typing import Any, cast
 
-from django.db.models import Q, Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 
 from athletes.models import Climber, CompetitionRegistration
 from athletes.utils import build_age_category_resolver, calculate_age
@@ -13,8 +13,9 @@ from competitions.models import (
     Route,
 )
 from scoring.models import Climb, RoundResult
-from . import types
 from scoring.selectors import rank_climbers_in_round
+
+from . import types
 
 
 def get_competition(competition_id: int) -> Competition:
@@ -31,7 +32,7 @@ def get_competition(competition_id: int) -> Competition:
         raise ValueError(f"Competition with id {competition_id} not found")
 
 
-def list_competitions(year: Optional[int] = None) -> list[Competition]:
+def list_competitions(year: int | None = None) -> list[Competition]:
     queryset = Competition.objects.filter(deleted=False)
 
     if year:
@@ -41,7 +42,7 @@ def list_competitions(year: Optional[int] = None) -> list[Competition]:
     return list(queryset)
 
 
-def list_public_competitions(year: Optional[int] = None) -> list[Competition]:
+def list_public_competitions(year: int | None = None) -> list[Competition]:
     queryset = Competition.objects.filter(visible=True, deleted=False)
 
     if year:
@@ -98,7 +99,7 @@ def get_competition_athletes(competition_id: int) -> types.CompetitionAthletesRe
         )
     )
 
-    categories: Dict[str, list] = {}
+    categories: dict[str, list] = {}
 
     for reg in registrations:
         category = reg.competition_category
@@ -335,7 +336,7 @@ def get_competition_results(competition_id: int) -> list[types.CompetitionResult
                 .order_by("route__route_number")
             )
 
-            climbs_by_climber: Dict[int, Dict[int, Climb]] = {}
+            climbs_by_climber: dict[int, dict[int, Climb]] = {}
             for climb in climbs:
                 climbs_by_climber.setdefault(climb.climber.pk, {})[climb.route.pk] = (
                     climb

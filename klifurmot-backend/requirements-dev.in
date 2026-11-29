@@ -5,3 +5,4 @@ Werkzeug
 django-types
 djangorestframework-types
 types-psycopg2
+ruff

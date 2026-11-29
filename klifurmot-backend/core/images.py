@@ -1,7 +1,7 @@
 from io import BytesIO
 
-from PIL import Image as PilImage
 from django.core.files.uploadedfile import InMemoryUploadedFile
+from PIL import Image as PilImage
 
 
 def compress_image(uploaded_file, max_size, quality=82):

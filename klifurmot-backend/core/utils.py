@@ -1,7 +1,8 @@
-from rest_framework.response import Response
-from rest_framework import status
+from typing import Any
+
 from django.utils import timezone
-from typing import Any, Dict, Optional, List, Union
+from rest_framework import status
+from rest_framework.response import Response
 
 
 def success_response(
@@ -34,7 +35,7 @@ def success_response(
 def error_response(
     code: str,
     message: str,
-    details: Optional[Union[List[str], Dict[str, Any]]] = None,
+    details: list[str] | dict[str, Any] | None = None,
     status_code: int = status.HTTP_400_BAD_REQUEST,
 ) -> Response:
     """
@@ -66,7 +67,7 @@ def error_response(
     return Response(response_data, status=status_code)
 
 
-def validation_error_response(serializer_errors: Dict[str, Any]) -> Response:
+def validation_error_response(serializer_errors: dict[str, Any]) -> Response:
     """
     Convert DRF serializer errors to standard format.
 
@@ -76,7 +77,7 @@ def validation_error_response(serializer_errors: Dict[str, Any]) -> Response:
     Returns:
         Standardized validation error response
     """
-    details: Dict[str, Any] = {}
+    details: dict[str, Any] = {}
     duplicate_detected = False
 
     if not hasattr(serializer_errors, "items"):

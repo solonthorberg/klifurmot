@@ -1,4 +1,4 @@
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 from django.utils.timezone import datetime
 
@@ -10,13 +10,13 @@ class SendJudgeInvitationResult(TypedDict):
     judge_link: JudgeLink
     type: str
     created: bool
-    role_assigned: Optional[CompetitionRole]
+    role_assigned: CompetitionRole | None
 
 
 class ValidateInvitationResult(TypedDict):
     competition: str
-    invited_email: Optional[str]
-    invited_name: Optional[str]
+    invited_email: str | None
+    invited_name: str | None
 
 
 class ClaimInvitationTrueResult(TypedDict):
@@ -29,25 +29,25 @@ class ClaimInvitationFalseResult(TypedDict):
     requires_auth: bool
     invitation_valid: bool
     competition_title: str
-    invited_name: Optional[str]
+    invited_name: str | None
 
 
 class CompetitionInvitationsResult(TypedDict):
     id: int
     type: str
-    invited_email: Optional[str]
-    invited_name: Optional[str]
+    invited_email: str | None
+    invited_name: str | None
     status: str
-    expires_at: Optional[datetime]
-    claimed_at: Optional[datetime]
-    created_at: Optional[datetime]
+    expires_at: datetime | None
+    claimed_at: datetime | None
+    created_at: datetime | None
     token: str
 
 
 class CreateJudgeLinkResult(TypedDict):
     judge_link: JudgeLink
     created: bool
-    role_assigned: Optional[CompetitionRole]
+    role_assigned: CompetitionRole | None
 
 
 class JudgeLinkValidateResult(TypedDict):
@@ -59,11 +59,11 @@ class CompetitionJudgeLinkResult(TypedDict):
     id: int
     type: str
     user_id: int
-    user_email: Optional[str]
-    user_name: Optional[str]
+    user_email: str | None
+    user_name: str | None
     status: str
-    expires_at: Optional[datetime]
-    created_at: Optional[datetime]
+    expires_at: datetime | None
+    created_at: datetime | None
     token: str
 
 
