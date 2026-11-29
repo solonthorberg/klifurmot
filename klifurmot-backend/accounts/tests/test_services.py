@@ -1,10 +1,11 @@
-from django.test import TestCase
-from django.contrib.auth.models import User
-from django.db import IntegrityError
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
+from django.db import IntegrityError
+from django.test import TestCase
+
 from accounts import services
-from accounts.models import UserAccount, Country
+from accounts.models import Country, UserAccount
 
 
 class LoginServiceTest(TestCase):

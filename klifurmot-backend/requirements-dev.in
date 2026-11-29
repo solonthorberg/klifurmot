@@ -1,0 +1,7 @@
+-c requirements.txt
+
+coverage
+Werkzeug
+django-types
+djangorestframework-types
+types-psycopg2
